@@ -32,7 +32,7 @@ ForwardDiff = "1"
 # the floor of VlasovMethods
 GeometricBase = "0.15.1"
 GeometricEquations = "0.21.5"
-GeometricIntegrators = "0.19"
+GeometricIntegrators = "0.19, 0.20"
 # the floor of GeometricIntegrators 0.19
 GeometricIntegratorsBase = "0.7"
 # the multi-modal and the symmetric particle autoencoders; 0.10 is the first that binds
