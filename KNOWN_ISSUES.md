@@ -16,9 +16,9 @@
 
 ### K2 · `landau_root` and `two_stream_root` accept a wave number for which they return a wrong root or do not converge.
 
-- **location:** `src/dispersion.jl:96`
+- **location:** `src/dispersion.jl` `landau_root(k) =`
 - **evidence:** the benchmark uses `k = 0.5` only. `landau_root(-0.5)` returns
-  `1.4156618886045367 + 0.15335946690960475im`, the growing root, with no error, and
+  `1.4156618886045371 + 0.15335946690960478im`, the growing root, with no error, and
   `two_stream_root(0.1)` throws "Newton's iteration did not converge in 50 steps from
   ω = 0.0 + 0.25im" from its default guess.
 - **kind:** found late
@@ -66,7 +66,7 @@
 
 ### K6 · No test shows that the online cost of a reduced step is measured after its warm-up.
 
-- **location:** `src/reduction.jl:338`
+- **location:** `src/reduction.jl` `timed_steps!(solstep, int, 1, warmup)`
 - **evidence:** `reduced_step_time` runs `warmup` steps before the timed ones. A mutant that
   removes the call `timed_steps!(solstep, int, 1, warmup)` survives every test, because the timed
   steps give a time per step with or without it; only the size of that time differs.
@@ -112,7 +112,7 @@
 
 ### K10 · The norm ratio of the canonical-flow record depends on the grid.
 
-- **location:** `src/autoencoders.jl:460`
+- **location:** `src/autoencoders.jl` `function canonical_flow_comparison(`
 - **evidence:** `canonical_flow_comparison` divides the norm of the canonical flow of the
   discrete energy by the norm of the Arakawa field. The gradient of the energy carries the cell
   area `h_x h_v` and the field does not, so the ratio changes with the grid: for linear Landau at
@@ -124,7 +124,7 @@
 
 ### K11 · The cosine of the canonical-flow record does not tell the canonical flow from the gradient.
 
-- **location:** `src/autoencoders.jl:460`
+- **location:** `src/autoencoders.jl` `function canonical_flow_comparison(`
 - **evidence:** the canonical flow `J ∇H` and the gradient `∇H` have the same norm, and both are
   orthogonal to the Arakawa field to round-off: on the smoke grid at `t = 0` the cosines are
   `-1.96e-18` and `-1.39e-18`. A mutant that writes `∇H`, or `J ∇H` with the sign of one half
@@ -190,7 +190,7 @@
 
 ### K17 · No test reaches a training run of `train_frontend` that stops on a finite loss and a non-finite gradient.
 
-- **location:** `src/particles.jl:308`
+- **location:** `src/particles.jl` `taken == steps && isfinite(loss(ps))`
 - **evidence:** the mutant `status = isfinite(loss(ps)) ? "ok" : "failed at step $taken"`, with
   `taken == steps &&` dropped, survives the `particles.jl` test file: such a run then reports
   `"ok"`, while the docstring of `train_frontend` gives `"failed at step s"`. On a non-finite
@@ -201,23 +201,24 @@
 
 ### K18 · No test reaches the full mode of `run_particles` or of `--labelled-pod`, so no test shows that either takes its settings from `particle_mode(smoke)`.
 
-- **location:** `src/particles.jl:499`
+- **location:** `src/particles.jl` `function run_particles(`
 - **evidence:** the core test checks `particle_mode(false) == PARTICLE_FULL_MODE` and
   `particle_mode(true) == PARTICLE_SMOKE_MODE`, but no core test calls `run_particles`. The
   mutant `mode = particle_mode(smoke)` → `mode = PARTICLE_FULL_MODE` survives
   `test/particles.jl`; under it, the smoke test of the script runs the full mode for hours. In
-  `scripts/particles.jl:46`, the mutant that passes `smoke = true` to `add_labelled_pod` in place
-  of `smoke` survives `test/particles.jl` too, because its test of the script options calls
-  `main` only with `--smoke`. The full mode is the script run, outside the suite; the full-mode
-  runs of `scripts/particles.jl`, with and without `--labelled-pod`, went through both lines
-  and wrote rows of 256 particles. A test of the mode choice that does not run the full mode
-  needs a seam in `run_particles`, and the user asks for little effort on it.
+  `scripts/particles.jl` `labelled_pod ? add_labelled_pod(`, the mutant that passes
+  `smoke = true` to `add_labelled_pod` in place of `smoke` survives `test/particles.jl` too,
+  because its test of the script options calls `main` only with `--smoke`. The full mode is the
+  script run, outside the suite; the full-mode runs of `scripts/particles.jl`, with and without
+  `--labelled-pod`, went through both lines and wrote rows of 256 particles. A test of the mode
+  choice that does not run the full mode needs a seam in `run_particles`, and the user asks for
+  little effort on it.
 - **kind:** missing test
 - **found:** 2026-11-01
 
 ### K19 · `add_labelled_pod` truncates `particle_frontends.csv` when the POD of the stored run throws.
 
-- **location:** `src/particles.jl:400`
+- **location:** `src/particles.jl` `function add_labelled_pod(`
 - **evidence:** `add_labelled_pod` opens the file with `"w"` and computes `labelled_pod_rows`
   inside the `do` block, so an error of `pod_error` leaves the file with the kept rows only. A
   stored smoke run whose velocities hold one `NaN` makes `svdvals` throw
@@ -230,19 +231,21 @@
 
 ### K20 · `run_pic` infers `Any` for most of its result fields.
 
-- **location:** `src/particles.jl:190`
+- **location:** `src/particles.jl` `function run_pic(`
 - **evidence:** VlasovMethods' `ParticleDistribution(1, 1, M)` does not infer a concrete type, so
   `pic_method` returns a `SplittingMethod` that is not concrete, and the stored trajectory is read
-  with an untyped `h5open(f -> read(f, "z"), file)` (`src/particles.jl:197`). 7 of the 12 fields
-  of the result of `run_pic` infer `Any` on Julia 1.13. The time loop is `run!`, behind a function
+  through ParticleMethods' `ParticleTrajectory(f)`, whose element type comes from the file
+  (`src/particles.jl` `trajectory = ParticleTrajectory(f)`). On Julia 1.13, `positions`,
+  `energy_drift` and `momentum_drift` of the result of `run_pic` infer `Any`, and `velocities`
+  and `E1` infer the abstract `Matrix` and `Vector`. The time loop is `run!`, behind a function
   barrier, so only the comprehensions over the about 801 stored steps dispatch at run time. The
-  HDF5 read takes a type assertion locally; the rest of the cause is upstream.
+  read takes a type assertion locally; the rest of the cause is upstream.
 - **kind:** upstream
 - **found:** 2026-11-01
 
 ### K21 · The network of `train_frontend` is not of a concrete type.
 
-- **location:** `src/particles.jl:296`
+- **location:** `src/particles.jl` `nn = NeuralNetwork(SymmetricSymplecticAutoencoder(`
 - **evidence:** `SymmetricSymplecticAutoencoder(M, 1, n; frontend)` takes the frontend as a
   `Symbol` at run time, so the type of the network depends on a value, and each training step
   dispatches once at `training_step!`, in front of the Zygote gradient that dominates its cost.

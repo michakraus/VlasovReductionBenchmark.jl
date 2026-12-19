@@ -6,6 +6,7 @@ if "core" in GROUPS
     @safetestset "Aqua" include("quality/aqua.jl")
     @safetestset "ExplicitImports" include("quality/explicit_imports.jl")
     @safetestset "Dispersion relations" include("dispersion.jl")
+    @safetestset "Newton solve of dispersion_root" include("verification/dispersion_newton.jl")
     @safetestset "Full-order runs" include("full_order.jl")
     @safetestset "Parity split" include("parity.jl")
     @safetestset "Metrics" include("metrics.jl")

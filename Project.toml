@@ -11,8 +11,10 @@ GeometricIntegrators = "dcce2d33-59f6-5b8d-9047-0defad88ae06"
 GeometricIntegratorsBase = "71212ab4-08a2-48eb-a02b-4cbad0e9c44a"
 GeometricMachineLearning = "194d25b2-d3f5-49f0-af24-c124f4aa80cc"
 GeometricOptimizers = "fc236c15-5557-4942-aa65-b650f329279e"
+GeometricSolvers = "3a2b8526-dde5-4630-ad43-3d2dcd69f118"
 HDF5 = "f67ccb44-e63f-5c2f-98bd-6dc0ccc4ba2f"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+ParticleMethods = "b097825d-39ce-45b2-a4ab-941e2c2df7e8"
 PoissonSolvers = "8f9e8900-be71-40de-a258-603fdc860a2d"
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 QuadGK = "1fd47b50-473d-5c70-9696-f719f8f3bcdc"
@@ -20,43 +22,47 @@ Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 ReducedBasisMethods = "91da5cd7-58ae-4d67-87db-f03d1c8da121"
 ReducedComplexityModeling = "abb4722c-1d8e-48eb-a3bd-45b3116bfaba"
 Serialization = "9e88b42a-f829-5b0c-bbe9-9e923198166b"
-SimpleSolvers = "36b790f5-6434-4fbe-b711-1f64a1e2f6a2"
 SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
 VlasovMethods = "4a954452-39e6-424b-ae51-38fc4bbc42ef"
 Zygote = "e88e6eb3-aa80-5325-afca-941959d7151f"
 
 [compat]
-# the Jacobian of a decoder
-ForwardDiff = "1"
-# the floor of VlasovMethods
-GeometricBase = "0.15.1"
-GeometricEquations = "0.21.5"
-GeometricIntegrators = "0.19"
-# the floor of GeometricIntegrators 0.19
-GeometricIntegratorsBase = "0.7"
+# the Jacobian of a decoder; 1.4 is the floor of GeometricSolvers 0.1.8
+ForwardDiff = "1.4"
+# the floors of VlasovMethods 0.6.0
+GeometricBase = "0.15.7"
+GeometricEquations = "0.21.9"
+GeometricIntegrators = "0.21"
+# the floor of GeometricIntegrators 0.21.0 and of VlasovMethods 0.6.0
+GeometricIntegratorsBase = "0.8"
 # the multi-modal and the symmetric particle autoencoders; 0.10 is the first that binds
-# ReducedComplexityModeling 0.6, as VlasovMethods 0.5 does.
+# ReducedComplexityModeling 0.6, as VlasovMethods 0.6 does.
 GeometricMachineLearning = "0.10"
 # the floor of GeometricMachineLearning 0.10.0
 GeometricOptimizers = "0.10"
+# `Newton` on the complex root of a dielectric function, and the status of a step's solve;
+# 0.1.8 is the floor of VlasovMethods 0.6.0
+GeometricSolvers = "0.1.8"
 HDF5 = "0.17"
 LinearAlgebra = "1"
-PoissonSolvers = "0.7"
+# `ParticleTrajectory`, the file that VlasovMethods 0.6 writes for a PIC run; 0.3 is its floor in
+# VlasovMethods 0.6.0
+ParticleMethods = "0.3"
+# the floor of VlasovMethods 0.6.0
+PoissonSolvers = "0.12"
 Printf = "1"
 QuadGK = "2.11"
 Random = "1"
-# 0.5 is the first that binds ReducedComplexityModeling 0.6, as VlasovMethods 0.5 does.
+# 0.5 is the first that binds ReducedComplexityModeling 0.6, as VlasovMethods 0.6 does.
 ReducedBasisMethods = "0.5"
-# `ParameterSpace`, which every `ReducedBasis` holds.
-ReducedComplexityModeling = "0.6"
+# `ParameterSpace`, which every `ReducedBasis` holds; 0.6.1 is the floor of VlasovMethods 0.6.0
+ReducedComplexityModeling = "0.6.1"
 Serialization = "1"
-# `status` and `isconverged`, which tell whether the nonlinear solve of a step converged;
-# 0.14.2 is the floor of VlasovMethods 0.5.0
-SimpleSolvers = "0.14.2"
-SpecialFunctions = "2"
+# 2.2 is the floor of VlasovMethods 0.6.0
+SpecialFunctions = "2.2"
 TOML = "1"
-VlasovMethods = "0.5"
-# 0.7.5 is the first 0.7 that allows ForwardDiff 1
-Zygote = "0.7.5"
-julia = "1.12"
+VlasovMethods = "0.6"
+# 0.7.7 is the first 0.7 that loads on Julia 1.13
+Zygote = "0.7.7"
+julia = "1.13"

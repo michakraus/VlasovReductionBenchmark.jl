@@ -194,7 +194,10 @@ function run_pic(M::Integer, tend::Real; runs_dir = nothing, seed::Integer = PAR
     z = mktempdir() do dir
         file = joinpath(dir, "trajectory.h5")
         run!(method, file)
-        h5open(f -> read(f, "z"), file)
+        h5open(file, "r") do f
+            trajectory = ParticleTrajectory(f)
+            trajectory[eachindex(trajectory)]
+        end
     end
     nsteps = size(z, 3) - 1
     times = [s * TIMESTEP for s in 0:nsteps]

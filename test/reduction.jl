@@ -1,7 +1,9 @@
+using GeometricIntegratorsBase: solver
 using LinearAlgebra: I, norm, opnorm, qr, svd
 using Random: Xoshiro
 using VlasovReductionBenchmark
-using VlasovReductionBenchmark: GridCoordinates, LinearReduction, ParityCoordinates
+using VlasovReductionBenchmark: GridCoordinates, LinearReduction, ParityCoordinates,
+                                REDUCED_F_ABSTOL, reduced_integrator
 using Test
 
 include("helpers/thrown.jl")
@@ -207,6 +209,26 @@ end
     end
 end
 
+@testset "Solver tolerance of a reduced step" begin
+    # 10 times the largest residual floor of scripts/residual_floor.jl, rounded up
+    @test REDUCED_F_ABSTOL == 1e-12
+    case = VlasovCase("linear_landau", maxwellian, 0.01, 0.5, 1.0)
+    S = SHORT_RUN.snapshots
+    f0 = background(S[:, :, 1])
+    for build in (pod_reduction, psd_reduction)
+        r = build(S, f0, 8)
+        integrator, _ = reduced_integrator(r, case, encode(r, S[:, :, 1]))
+        options = solver(integrator).options
+        @test options.f_abstol == REDUCED_F_ABSTOL
+        # the other options keep the defaults of GeometricIntegratorsBase and GeometricSolvers
+        @test (options.f_reltol, options.min_iterations, options.max_iterations) ==
+              (0, 1, 100)
+        # an option of the caller overrides it
+        integrator, _ = reduced_integrator(r, case, encode(r, S[:, :, 1]); f_abstol = 0.0)
+        @test solver(integrator).options.f_abstol == 0
+    end
+end
+
 @testset "Reduced run" begin
     case = VlasovCase("linear_landau", maxwellian, 0.01, 0.5, 1.0)
     S = SHORT_RUN.snapshots
@@ -230,15 +252,17 @@ end
     @test stop.failed_step == 3
     @test length(stop.states) == 3
 
-    # a state scaled by 1e6 after step 1 is finite, and the Newton solve of step 2 gives up on it
-    # (measured): the run stops on the solve, not on the state
-    stop = run_reduced(
-        r, case, 32, 64, S[:, :, 1]; perturb = (s, z) -> s == 1 && (z .*= 1e6))
-    @test stop.status == "failed at step 2"
-    @test all(isfinite, stop.states[end])
+    # a state scaled by 1e50 after step 1 is finite, and the Newton solve of step 2 returns the
+    # status `STALLED` for both methods (measured): the run stops on the solve, not on the state
+    for build in (pod_reduction, psd_reduction)
+        stop = run_reduced(build(S, f0, 8), case, 32, 64, S[:, :, 1];
+            perturb = (s, z) -> s == 1 && (z .*= 1e50))
+        @test stop.status == "failed at step 2"
+        @test all(isfinite, stop.states[end])
+    end
 
-    # a state scaled by 1e200 after step 1 makes the Newton solve of step 2 raise a
-    # `NonlinearSolverException` (measured): the run records the failed solve as its status
+    # a state scaled by 1e200 after step 1 makes the Newton solve of step 2 return the status
+    # `NONFINITE` (measured): the run records the failed solve as its status
     for build in (pod_reduction, psd_reduction)
         stop = run_reduced(build(S, f0, 8), case, 32, 64, S[:, :, 1];
             perturb = (s, z) -> s == 1 && (z .*= 1e200))
