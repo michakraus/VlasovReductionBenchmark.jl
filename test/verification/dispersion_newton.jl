@@ -36,6 +36,24 @@ end
     @test dispersion_root(ω -> 1e-310 + 1e20 * (ω - 1), 1.0 + 0.0im) == 1.0
 end
 
+@testset "A Float32 guess solves in ComplexF64, a BigFloat guess in BigFloat" begin
+    # the central difference and a Float64 residual give Float64 values, so the solve starts
+    # from the guess promoted with Float64
+    root = dispersion_root(ω -> ω^2 + 1, 0.1f0 + 0.8f0im)
+    @test root isa ComplexF64
+    @test root ≈ 1.0im atol=1e-14
+    root = dispersion_root(ω -> dielectric_maxwellian(ω, 0.5), ComplexF32(1.4, -0.15))
+    @test root isa ComplexF64
+    @test root ≈ landau_root(0.5) rtol=1e-12
+    root = two_stream_root(0.5; guess = 0.25f0im)
+    @test root isa ComplexF64
+    @test root ≈ two_stream_root(0.5) rtol=1e-12
+    # a wider type keeps its width
+    root = dispersion_root(ω -> ω^2 + 1, big"0.1" + big"0.8" * im)
+    @test root isa Complex{BigFloat}
+    @test root ≈ 1.0im atol=1e-14
+end
+
 @testset "A solve that ends without SUCCESS or STALLED" begin
     # from 0.1 + 0.01i the first step of ω² + 1 lands near -5, where this residual is not finite:
     # the solve ends NONFINITE (measured), and that throws the error of a solve that does not

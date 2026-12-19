@@ -85,7 +85,9 @@ function dispersion_root(ε, ω₀; tol = 1e-13, maxiter = 50)
         h = 1e-6 * max(1, abs(ω))
         return (ε(ω + h) - ε(ω - h)) / 2h
     end
-    ω, status = solve(NonlinearProblem(residual, derivative), complex(float(ω₀)), Newton();
+    # the difference step is a Float64, so the solve runs at least in ComplexF64
+    start = convert(promote_type(complex(float(typeof(ω₀))), ComplexF64), ω₀)
+    ω, status = solve(NonlinearProblem(residual, derivative), start, Newton();
         f_abstol = 0, f_reltol = 0, x_abstol = tol, x_reltol = tol, max_iterations = maxiter)
     converged = status.code == SUCCESS ||
                 status.code == STALLED && status.stepnorm ≤ tol * max(1, abs(ω))
