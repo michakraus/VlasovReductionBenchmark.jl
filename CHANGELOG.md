@@ -8,9 +8,8 @@ so `[Unreleased]` has no target version.
 ### New Features
 
 - The project, its tests (Aqua and ExplicitImports in the suite) and the shared git hooks and CI.
-  VlasovMethods 0.5 comes from the General registry; it is the first release that binds
-  ReducedComplexityModeling 0.6 and ReducedBasisMethods 0.5, and it admits GeometricIntegrators
-  0.19 and PoissonSolvers 0.7.
+  VlasovMethods 0.6 comes from the General registry; it binds ReducedComplexityModeling 0.6 and
+  ReducedBasisMethods 0.5, GeometricIntegrators 0.21 and PoissonSolvers 0.12.
 - The three test cases on the grid $x \in [0, 4\pi)$, $v \in [-6, 6]$: linear Landau damping
   (`linear_landau`, $\alpha = 0.01$, $t \le 40$), nonlinear Landau damping (`nonlinear_landau`,
   $\alpha = 0.5$, $t \le 60$) and the two-stream instability (`two_stream`, $\alpha = 0.05$,
@@ -52,8 +51,8 @@ so `[Unreleased]` has no target version.
   A Landau fit that finds too few maxima in a reduced run leaves the rate empty, with the reason
   in the row's `rate_status`. The test suite runs its smoke mode in the `slow` group.
 - ReducedBasisMethods, ReducedComplexityModeling (for `ParameterSpace`), GeometricEquations (for
-  the vector field of VlasovMethods' integrator) and SimpleSolvers (for the convergence of a
-  step) are direct dependencies.
+  the vector field of VlasovMethods' integrator) and GeometricSolvers (for the status of a step)
+  are direct dependencies.
 - The two symplectic autoencoders (`train_untied`, `train_weight_tied`): GeometricMachineLearning's
   untied `SymplecticAutoencoder(128, n)` on the 128 leading coordinates of the PSD basis, and a
   `MultiModalSymplecticAutoencoder` with one grid modality, `BilinearStiefelLayer(nx, nv, m_x,
@@ -84,7 +83,7 @@ so `[Unreleased]` has no target version.
   and counts it. The test
   suite runs its smoke mode in the `slow` group. GeometricMachineLearning 0.10 comes from the
   General registry; GeometricOptimizers, ForwardDiff and Zygote are direct dependencies.
-- DLRA runs (`run_dlra`) on VlasovMethods 0.5: the factored state $X S V^{\mathsf T}$ of
+- DLRA runs (`run_dlra`) on VlasovMethods 0.6: the factored state $X S V^{\mathsf T}$ of
   VlasovMethods' `LowRankDistribution`, from its factorisation of the initial condition at rank $r$
   with no fixed modes, stepped by its `AugmentedBUG()` (the rank-adaptive BUG of Ceruti, Kusch and
   Lubich, truncated back to rank $r$) with an RK4 step per substep, on the Arakawa grid and the
@@ -251,18 +250,40 @@ so `[Unreleased]` has no target version.
   checks run in the `core` group, the smoke mode in the `slow` group; the full mode is a script
   run, outside the suite.
 
+### Changed
+
+- The project moves to GeometricIntegratorsBase 0.8 and GeometricSolvers, and drops
+  SimpleSolvers. The floors are Julia 1.13, GeometricIntegratorsBase 0.8, GeometricIntegrators
+  0.21, VlasovMethods 0.6 and GeometricSolvers 0.1.8, with the floors that VlasovMethods 0.6.0
+  and GeometricSolvers 0.1.8 need: GeometricBase 0.15.7, GeometricEquations 0.21.9,
+  ReducedComplexityModeling 0.6.1, PoissonSolvers 0.12, SpecialFunctions 2.2 and ForwardDiff
+  1.4; Zygote 0.7.7 is the first 0.7 that loads on Julia 1.13. Every direct dependency resolves
+  at its floor together.
+- A step of `run_reduced`, of a linear and of an autoencoder reduction, is converged exactly when
+  the GeometricSolvers status that `integrate!` returns for it has the code `SUCCESS`. A step
+  that ends `MAXITERS`, `STALLED`, `LINESEARCH_FAILED`, `NONFINITE`, `SINGULAR` or `NOBRACKET`
+  ends the run with the status `"failed at step <s>"`, as GeometricIntegratorsBase counts it a
+  failed step. Before, the run asked SimpleSolvers' `isconverged` of the solver state, and caught
+  its `NonlinearSolverException`, which GeometricIntegratorsBase 0.8 no longer throws. The
+  autoencoder's run still catches a `RankDeficientDecoder`, and any other exception of a step
+  propagates.
+- `dispersion_root` solves with GeometricSolvers' `Newton` on the complex number, with the
+  central-difference derivative, the step tolerance `tol · max(1, |ω|)`, no residual tolerance
+  and at most `maxiter` steps. Its signature, its roots and its error message do not change. A
+  solve that ends with any status but `SUCCESS` throws that error, so a root where the steps
+  fall below the tolerance without contracting, such as a double root, now throws where the
+  hand-written iteration returned it.
+
 ### Bug Fixes
 
-- The `[compat]` floors of SimpleSolvers and Zygote are ones that the resolver can reach:
-  SimpleSolvers 0.14.2, the floor of VlasovMethods 0.5.0, and Zygote 0.7.5, the first 0.7 that
-  allows ForwardDiff 1. With the floors 0.14.1 and 0.7.0, the Downgrade job failed its
-  `forcedeps` check. The upper bounds do not change, and every direct dependency resolves at its
-  floor together on Julia 1.12.
-- The `[compat]` entry of VlasovMethods is `"0.5"`. With `"0.3"`, a fresh `Pkg.instantiate()`
+- The `[compat]` floors are ones that the resolver can reach. With the floors SimpleSolvers
+  0.14.1 and Zygote 0.7.0, the Downgrade job failed its `forcedeps` check; the floors are those
+  that *Changed* names, and every direct dependency resolves at its floor together.
+- The `[compat]` entry of VlasovMethods is `"0.6"`. With `"0.3"`, a fresh `Pkg.instantiate()`
   failed with an empty intersection. A 0.3 cannot resolve at all: the only registered one, 0.3.0,
   binds ReducedComplexityModeling 0.1.
 - GeometricMachineLearning comes from the General registry, with no `[sources]` entry. Its bound
-  is `"0.10"`, the first line that binds ReducedComplexityModeling 0.6, as VlasovMethods 0.5 does;
+  is `"0.10"`, the first line that binds ReducedComplexityModeling 0.6, as VlasovMethods 0.6 does;
   0.10 requires GeometricOptimizers 0.10, which is the floor of GeometricOptimizers.
 
 ### Tests

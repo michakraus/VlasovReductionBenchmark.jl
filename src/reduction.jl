@@ -260,9 +260,6 @@ function reduced_integrator(r::LinearReduction, case::VlasovCase, z0::AbstractVe
     return int, solutionstep(int, initialstate(problem))
 end
 
-"Whether the nonlinear solve of the last step of `int` converged."
-step_converged(int) = isconverged(status(int.solver, int.solverstate))
-
 """
     run_reduced(r, case, nx, nv, f_init; perturb = nothing)
 
@@ -272,12 +269,12 @@ Integrate the reduced model of `case` under the [`LinearReduction`](@ref) `r` wi
 decoded `snapshots` every [`SNAPSHOT_INTERVAL`](@ref), and every step the `mass`, `energy`,
 `E1`, `l1`, `l2`, `entropy` and `nonpositive` count of [`invariants`](@ref) of the decoded state.
 
-A step whose `ImplicitMidpoint` solve does not converge or throws SimpleSolvers'
-`NonlinearSolverException`, or that leaves a non-finite state, ends the run: its `status` is
-`"failed at step <s>"` and `failed_step` is `s`; otherwise the status is `"ok"` and
-`failed_step` is `nothing`. Any other exception of a step propagates. `perturb(step, z)`, where
-given, is called on the state after each step and before these checks; it lets a test break a
-run.
+A step whose `ImplicitMidpoint` solve returns a GeometricSolvers status other than `SUCCESS`
+(`MAXITERS`, `STALLED`, `NONFINITE`, `SINGULAR` and the others), or that leaves a non-finite
+state, ends the run: its `status` is `"failed at step <s>"` and `failed_step` is `s`; otherwise
+the status is `"ok"` and `failed_step` is `nothing`. An exception of a step propagates.
+`perturb(step, z)`, where given, is called on the state after each step and before these
+checks; it lets a test break a run.
 """
 function run_reduced(r::LinearReduction, case::VlasovCase, nx::Integer, nv::Integer,
         f_init::AbstractMatrix; perturb = nothing)
@@ -298,15 +295,9 @@ function run_reduced(r::LinearReduction, case::VlasovCase, nx::Integer, nv::Inte
     for s in 0:nsteps
         if s > 0
             reset!(solstep, times[s + 1])
-            solved = try
-                integrate!(solstep, int)
-                true
-            catch e
-                e isa NonlinearSolverException || rethrow()
-                false
-            end
+            converged = integrate!(solstep, int).code == SUCCESS
             perturb === nothing || perturb(s, solstep.q)
-            if !(solved && step_converged(int) && all(isfinite, solstep.q))
+            if !(converged && all(isfinite, solstep.q))
                 status, failed_step = "failed at step $s", s
                 break
             end

@@ -403,16 +403,15 @@ function run_reduced(r::AutoencoderReduction, case::VlasovCase, nx::Integer, nv:
         if s > 0
             reset!(solstep, times[s + 1])
             reason = ""
-            solved = try
-                integrate!(solstep, int)
-                true
+            converged = try
+                integrate!(solstep, int).code == SUCCESS
             catch e
-                e isa NonlinearSolverException || e isa RankDeficientDecoder || rethrow()
-                e isa RankDeficientDecoder && (reason = ": rank-deficient decoder")
+                e isa RankDeficientDecoder || rethrow()
+                reason = ": rank-deficient decoder"
                 false
             end
             perturb === nothing || perturb(s, solstep.q)
-            if !(solved && step_converged(int) && all(isfinite, solstep.q))
+            if !(converged && all(isfinite, solstep.q))
                 status, failed_step = "failed at step $s$reason", s
                 break
             end

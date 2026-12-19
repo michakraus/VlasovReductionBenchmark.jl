@@ -16,9 +16,9 @@
 
 ### K2 · `landau_root` and `two_stream_root` accept a wave number for which they return a wrong root or do not converge.
 
-- **location:** `src/dispersion.jl:96`
+- **location:** `src/dispersion.jl` `landau_root(k) =`
 - **evidence:** the benchmark uses `k = 0.5` only. `landau_root(-0.5)` returns
-  `1.4156618886045367 + 0.15335946690960475im`, the growing root, with no error, and
+  `1.4156618886045371 + 0.15335946690960478im`, the growing root, with no error, and
   `two_stream_root(0.1)` throws "Newton's iteration did not converge in 50 steps from
   ω = 0.0 + 0.25im" from its default guess.
 - **kind:** found late
@@ -66,7 +66,7 @@
 
 ### K6 · No test shows that the online cost of a reduced step is measured after its warm-up.
 
-- **location:** `src/reduction.jl:338`
+- **location:** `src/reduction.jl` `timed_steps!(solstep, int, 1, warmup)`
 - **evidence:** `reduced_step_time` runs `warmup` steps before the timed ones. A mutant that
   removes the call `timed_steps!(solstep, int, 1, warmup)` survives every test, because the timed
   steps give a time per step with or without it; only the size of that time differs.
@@ -112,7 +112,7 @@
 
 ### K10 · The norm ratio of the canonical-flow record depends on the grid.
 
-- **location:** `src/autoencoders.jl:460`
+- **location:** `src/autoencoders.jl` `function canonical_flow_comparison(`
 - **evidence:** `canonical_flow_comparison` divides the norm of the canonical flow of the
   discrete energy by the norm of the Arakawa field. The gradient of the energy carries the cell
   area `h_x h_v` and the field does not, so the ratio changes with the grid: for linear Landau at
@@ -124,7 +124,7 @@
 
 ### K11 · The cosine of the canonical-flow record does not tell the canonical flow from the gradient.
 
-- **location:** `src/autoencoders.jl:460`
+- **location:** `src/autoencoders.jl` `function canonical_flow_comparison(`
 - **evidence:** the canonical flow `J ∇H` and the gradient `∇H` have the same norm, and both are
   orthogonal to the Arakawa field to round-off: on the smoke grid at `t = 0` the cosines are
   `-1.96e-18` and `-1.39e-18`. A mutant that writes `∇H`, or `J ∇H` with the sign of one half

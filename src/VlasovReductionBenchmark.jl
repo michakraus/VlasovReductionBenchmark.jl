@@ -42,6 +42,7 @@ using GeometricMachineLearning: GeometricMachineLearning, Batch, BilinearStiefel
                                 train!
 using GeometricOptimizers: Adam, CompositeMethod, FactoredStiefelAdam, TrainingOptimizer,
                            optimization_step!, solve!
+using GeometricSolvers: Newton, NonlinearProblem, SUCCESS, solve
 using HDF5: attrs, h5open
 using LinearAlgebra: Diagonal, I, cond, dot, mul!, norm, opnorm, qr, svd, svdvals
 using PoissonSolvers: FFTWBasis, Potential
@@ -52,7 +53,6 @@ using Random: Xoshiro, default_rng, seed!
 using ReducedBasisMethods: CotangentLiftSVD, PODSVD, ReducedBasis
 using ReducedComplexityModeling: Parameter, ParameterSpace
 using Serialization: deserialize, serialize
-using SimpleSolvers: NonlinearSolverException, isconverged, status
 using SpecialFunctions: erfcx
 using TOML: TOML
 using VlasovMethods: VlasovMethods, GridDistribution, VlasovPoisson

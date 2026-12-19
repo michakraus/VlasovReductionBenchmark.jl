@@ -122,6 +122,28 @@ end
         @test occursin(r"^failed at step [1-9]\d*$", reduced.status)
         @test length(reduced.states) == reduced.failed_step
     end
+    # a decoder whose value jumps by ±1e-3 between evaluations inside a step keeps the solve
+    # from converging while the state stays finite: the run ends on the status of the solve
+    calls[] = 0
+    jumping = z -> begin
+        eltype(z) === Float64 && (calls[] += 1)
+        calls[] > 100 ? z .+ (isodd(calls[]) ? 1e-3 : -1e-3) : copy(z)
+    end
+    reduced = run_reduced(
+        AutoencoderReduction(encoder, jumping, B, F0, NX, NV), short, NX, NV, F_INIT)
+    @test occursin(r"^failed at step [1-9]\d*$", reduced.status)
+    @test length(reduced.states) == reduced.failed_step
+    # any other exception of a step propagates
+    calls[] = 0
+    throwing = z -> begin
+        eltype(z) === Float64 && (calls[] += 1)
+        calls[] > 100 && throw(ArgumentError("the decoder of this probe fails"))
+        return copy(z)
+    end
+    e = thrown(() -> run_reduced(
+        AutoencoderReduction(encoder, throwing, B, F0, NX, NV), short, NX, NV, F_INIT))
+    @test e isa ArgumentError
+    @test occursin(r"^the decoder of this probe fails$", e.msg)
 end
 
 @testset "The canonical flow of the pulled-back energy" begin

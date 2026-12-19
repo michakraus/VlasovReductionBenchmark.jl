@@ -237,8 +237,8 @@ end
     @test stop.status == "failed at step 2"
     @test all(isfinite, stop.states[end])
 
-    # a state scaled by 1e200 after step 1 makes the Newton solve of step 2 raise a
-    # `NonlinearSolverException` (measured): the run records the failed solve as its status
+    # a state scaled by 1e200 after step 1 makes the Newton solve of step 2 return the status
+    # `NONFINITE` (measured): the run records the failed solve as its status
     for build in (pod_reduction, psd_reduction)
         stop = run_reduced(build(S, f0, 8), case, 32, 64, S[:, :, 1];
             perturb = (s, z) -> s == 1 && (z .*= 1e200))

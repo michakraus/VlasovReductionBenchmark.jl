@@ -71,19 +71,23 @@ end
 """
     dispersion_root(ε, ω₀; tol = 1e-13, maxiter = 50)
 
-The complex root of the analytic function `ε` by Newton's iteration from `ω₀`, with the
-derivative by a central difference. It stops when a step is below `tol` relative to
-``\\max(1, |ω|)``, and throws an error after `maxiter` steps.
+The complex root of the analytic function `ε` by GeometricSolvers' `Newton` from `ω₀`, on the
+complex number itself, with the derivative by a central difference. The solve has the step
+tolerance ``\\mathrm{tol} \\max(1, |ω|)``, no residual tolerance and at most `maxiter` steps. A
+solve that ends with a status other than `SUCCESS` throws an error: one that runs out of steps,
+and one whose steps fall below the tolerance without contracting, as at a multiple root.
 """
 function dispersion_root(ε, ω₀; tol = 1e-13, maxiter = 50)
-    ω = complex(float(ω₀))
-    for _ in 1:maxiter
+    residual(ω, _) = ε(ω)
+    function derivative(ω, _)
         h = 1e-6 * max(1, abs(ω))
-        Δω = ε(ω) * 2h / (ε(ω + h) - ε(ω - h))
-        ω -= Δω
-        abs(Δω) ≤ tol * max(1, abs(ω)) && return ω
+        return (ε(ω + h) - ε(ω - h)) / 2h
     end
-    error("Newton's iteration did not converge in $maxiter steps from ω = $(complex(ω₀))")
+    ω, status = solve(NonlinearProblem(residual, derivative), complex(float(ω₀)), Newton();
+        f_abstol = 0, f_reltol = 0, x_abstol = tol, x_reltol = tol, max_iterations = maxiter)
+    status.code == SUCCESS ||
+        error("Newton's iteration did not converge in $maxiter steps from ω = $(complex(ω₀))")
+    return ω
 end
 
 """
