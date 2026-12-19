@@ -190,7 +190,7 @@
 
 ### K17 · No test reaches a training run of `train_frontend` that stops on a finite loss and a non-finite gradient.
 
-- **location:** `src/particles.jl:308`
+- **location:** `src/particles.jl` `taken == steps && isfinite(loss(ps))`
 - **evidence:** the mutant `status = isfinite(loss(ps)) ? "ok" : "failed at step $taken"`, with
   `taken == steps &&` dropped, survives the `particles.jl` test file: such a run then reports
   `"ok"`, while the docstring of `train_frontend` gives `"failed at step s"`. On a non-finite
@@ -201,23 +201,24 @@
 
 ### K18 · No test reaches the full mode of `run_particles` or of `--labelled-pod`, so no test shows that either takes its settings from `particle_mode(smoke)`.
 
-- **location:** `src/particles.jl:499`
+- **location:** `src/particles.jl` `function run_particles(`
 - **evidence:** the core test checks `particle_mode(false) == PARTICLE_FULL_MODE` and
   `particle_mode(true) == PARTICLE_SMOKE_MODE`, but no core test calls `run_particles`. The
   mutant `mode = particle_mode(smoke)` → `mode = PARTICLE_FULL_MODE` survives
   `test/particles.jl`; under it, the smoke test of the script runs the full mode for hours. In
-  `scripts/particles.jl:46`, the mutant that passes `smoke = true` to `add_labelled_pod` in place
-  of `smoke` survives `test/particles.jl` too, because its test of the script options calls
-  `main` only with `--smoke`. The full mode is the script run, outside the suite; the full-mode
-  runs of `scripts/particles.jl`, with and without `--labelled-pod`, went through both lines
-  and wrote rows of 256 particles. A test of the mode choice that does not run the full mode
-  needs a seam in `run_particles`, and the user asks for little effort on it.
+  `scripts/particles.jl` `labelled_pod ? add_labelled_pod(`, the mutant that passes
+  `smoke = true` to `add_labelled_pod` in place of `smoke` survives `test/particles.jl` too,
+  because its test of the script options calls `main` only with `--smoke`. The full mode is the
+  script run, outside the suite; the full-mode runs of `scripts/particles.jl`, with and without
+  `--labelled-pod`, went through both lines and wrote rows of 256 particles. A test of the mode
+  choice that does not run the full mode needs a seam in `run_particles`, and the user asks for
+  little effort on it.
 - **kind:** missing test
 - **found:** 2026-11-01
 
 ### K19 · `add_labelled_pod` truncates `particle_frontends.csv` when the POD of the stored run throws.
 
-- **location:** `src/particles.jl:400`
+- **location:** `src/particles.jl` `function add_labelled_pod(`
 - **evidence:** `add_labelled_pod` opens the file with `"w"` and computes `labelled_pod_rows`
   inside the `do` block, so an error of `pod_error` leaves the file with the kept rows only. A
   stored smoke run whose velocities hold one `NaN` makes `svdvals` throw
@@ -244,7 +245,7 @@
 
 ### K21 · The network of `train_frontend` is not of a concrete type.
 
-- **location:** `src/particles.jl:296`
+- **location:** `src/particles.jl` `nn = NeuralNetwork(SymmetricSymplecticAutoencoder(`
 - **evidence:** `SymmetricSymplecticAutoencoder(M, 1, n; frontend)` takes the frontend as a
   `Symbol` at run time, so the type of the network depends on a value, and each training step
   dispatches once at `training_step!`, in front of the Zygote gradient that dominates its cost.

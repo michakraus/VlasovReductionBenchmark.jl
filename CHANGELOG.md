@@ -51,8 +51,8 @@ so `[Unreleased]` has no target version.
   A Landau fit that finds too few maxima in a reduced run leaves the rate empty, with the reason
   in the row's `rate_status`. The test suite runs its smoke mode in the `slow` group.
 - ReducedBasisMethods, ReducedComplexityModeling (for `ParameterSpace`), GeometricEquations (for
-  the vector field of VlasovMethods' integrator) and GeometricSolvers (for the status of a step)
-  are direct dependencies.
+  the vector field of VlasovMethods' integrator) and GeometricSolvers (for the status of a step
+  and the Newton solve of `dispersion_root`) are direct dependencies.
 - The two symplectic autoencoders (`train_untied`, `train_weight_tied`): GeometricMachineLearning's
   untied `SymplecticAutoencoder(128, n)` on the 128 leading coordinates of the PSD basis, and a
   `MultiModalSymplecticAutoencoder` with one grid modality, `BilinearStiefelLayer(nx, nv, m_x,
@@ -273,10 +273,11 @@ so `[Unreleased]` has no target version.
   propagates.
 - `dispersion_root` solves with GeometricSolvers' `Newton` on the complex number, with the
   central-difference derivative, the step tolerance `tol · max(1, |ω|)`, no residual tolerance
-  and at most `maxiter` steps. Its signature, its roots and its error message do not change. It
-  returns the root on `SUCCESS`, and on `STALLED` where the last step is within the step
-  tolerance, as at a double root, where the iteration converges only linearly and the step test
-  holds before the rate test; any other status throws that error.
+  and at most `maxiter` steps. Its signature and its error message do not change; its roots
+  differ by round-off, at most `3.0e-15` in `landau_root(0.5)`, and `two_stream_root(0.5)` does
+  not change. It returns the root on `SUCCESS`, and on `STALLED` where the last step is within
+  the step tolerance, as at a double root, where the iteration converges only linearly and the
+  step test holds before the rate test; any other status throws that error.
 
 ### Bug Fixes
 
