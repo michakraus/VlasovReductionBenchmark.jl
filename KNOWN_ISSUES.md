@@ -394,9 +394,9 @@
   `dispersion_root(ω -> dielectric_maxwellian(ω, 0.5), ComplexF32(1.4, -0.15))` throws
   `MethodError: no method matching GeometricSolvers.SolverStatus{Float32}(` followed by the
   arguments `(::ReturnCode, ::Int32, ::Float64, ::Float32, ::Int32, ::Bool, ::Bool)`.
-  The hand-written iteration that the solve replaces promotes the iterate to `ComplexF64` and
-  returns the root for both calls. No caller and no test passes a `Float32` guess. The fix
+  `two_stream_root(0.5; guess = 0.25f0im)` passes its keyword `guess` to `dispersion_root` and
+  throws the same `MethodError`. No caller and no test passes a `Float32` guess. The fix
   computes in the promoted type of the guess and the residual, with the derivative's `Float64`
-  difference step counted in, so a `Float32` guess solves in `ComplexF64`, as on the base.
+  difference step counted in, so a `Float32` guess solves in `ComplexF64`.
 - **kind:** defect
 - **found:** 2026-12-19
