@@ -26,8 +26,8 @@
 #                smoke mode, trained on the snapshots times 1 + 1e-15 randn(Xoshiro(k)) for k in
 #                <first>:<last> (k = 0 unperturbed): networks that other machines train
 #
-# With --full the groups are the reduced runs of the scripts' full modes, on 64 × 128, one job per
-# reduction, n and seed; <d> then holds the 64 × 128 runs, and a missing one stops the job:
+# With --full the groups are the reduced runs of the scripts' full modes on 64 × 128, and the
+# full-order runs that they read; <d> then holds the 64 × 128 runs, and a missing one stops the job:
 #
 #   runs         the full-order runs that the other groups read, one job per run: the seven of
 #                scripts/full_order.jl (jobs 1–7) and the three long runs to t = 100 of
