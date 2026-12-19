@@ -294,9 +294,6 @@ so `[Unreleased]` has no target version.
 
 ### Bug Fixes
 
-- The `[compat]` floors are ones that the resolver can reach. With the floors SimpleSolvers
-  0.14.1 and Zygote 0.7.0, the Downgrade job failed its `forcedeps` check; the floors are those
-  that *Changed* names, and every direct dependency resolves at its floor together.
 - The `[compat]` entry of VlasovMethods is `"0.6"`. With `"0.3"`, a fresh `Pkg.instantiate()`
   failed with an empty intersection. A 0.3 cannot resolve at all: the only registered one, 0.3.0,
   binds ReducedComplexityModeling 0.1.
