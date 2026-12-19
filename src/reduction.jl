@@ -250,20 +250,22 @@ end
 
 The residual tolerance `f_abstol` of the Newton solve of a step of every reduced model, which
 [`reduced_integrator`](@ref) passes to `GeometricIntegrator` in place of the default of
-GeometricIntegratorsBase, `max(8, solversize(method, problem)) * eps()`: `1e-12`, with the
+GeometricIntegratorsBase, `max(8, solversize(method, problem)) * eps()`: `3e-11`, with the
 other defaults of GeometricIntegratorsBase kept, `f_reltol = 0` among them. The residual of a
-reduced step stops at a round-off floor that grows with the reduced state, about 2 to 4 eps times
-``|q|``, and a solve whose floor lies above `f_abstol` ends `MAXITERS`, which ends the run.
-`scripts/residual_floor.jl` measures the floor of every reduced run of the test suite and of the
-scripts' smoke modes, and of the autoencoder row "untied, `two_stream_alpha0.05.h5`, n = 8,
-seed 42" trained on 41 snapshot sets perturbed at round-off, with `f_abstol = 0` (Julia 1.13.5,
-GeometricIntegratorsBase 0.8.4, GeometricSolvers 0.1.10). The largest floor is `7.0e-14`
-(315 eps) for the linear reductions, in the Galerkin run of `psd_nonzero_reduction` on
-`two_stream_long` of the smoke mode of `scripts/latent_dynamics.jl`, at ``|q| = 149``, and
-`2.3e-14` (103 eps) for the autoencoders, at ``|q| = 29``. The tolerance is 10 times the larger,
-rounded up.
+reduced step stops at a round-off floor that grows with the reduced state ``|q|``, and a solve
+whose floor lies above `f_abstol` ends `MAXITERS`, which ends the run. `scripts/residual_floor.jl`
+measures the floor with `f_abstol = 0` (Julia 1.13.5, GeometricIntegratorsBase 0.8.4,
+GeometricSolvers 0.1.10) of every reduced run of the test suite and of the scripts' smoke modes on
+32 × 64, of the autoencoder row "untied, `two_stream_alpha0.05.h5`, n = 8, seed 42" trained on
+41 snapshot sets perturbed at round-off, and, with `--full`, of every reduced run of the scripts'
+full modes on 64 × 128, at every n and seed. The full modes set the largest floors: `2.266e-12`
+for the linear reductions, in the Galerkin run of `psd_nonzero_reduction` on `two_stream_long`
+of `scripts/latent_dynamics.jl` at n = 32, with ``|q| ≤ 185``, and `1.162e-12` for the
+autoencoders, in the weight-tied network on `two_stream_alpha0.05.h5` of
+`scripts/autoencoders.jl` at n = 32 and seed 44, with ``|q| ≤ 136``; the first is about 55 eps
+times ``|q|``. The tolerance is 10 times the larger, rounded up.
 """
-const REDUCED_F_ABSTOL = 1e-12
+const REDUCED_F_ABSTOL = 3e-11
 
 """
     reduced_integrator(r, case, z0; options...)

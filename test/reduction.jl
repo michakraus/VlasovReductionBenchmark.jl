@@ -210,8 +210,8 @@ end
 end
 
 @testset "Solver tolerance of a reduced step" begin
-    # 10 times the largest residual floor of scripts/residual_floor.jl, rounded up
-    @test REDUCED_F_ABSTOL == 1e-12
+    # 10 times the largest residual floor of scripts/residual_floor.jl --full, rounded up
+    @test REDUCED_F_ABSTOL == 3e-11
     case = VlasovCase("linear_landau", maxwellian, 0.01, 0.5, 1.0)
     S = SHORT_RUN.snapshots
     f0 = background(S[:, :, 1])

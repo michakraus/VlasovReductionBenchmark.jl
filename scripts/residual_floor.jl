@@ -5,15 +5,16 @@
 # rate is below 1), and records the residual norm at the end of every step's solve. The floor of a
 # run is the largest of them. Run from the repository root:
 #
-#   julia --project scripts/residual_floor.jl --runs-dir <d> [--check] <group> [<first> <last>]
+#   julia --project scripts/residual_floor.jl --runs-dir <d> [--check] [--full] <group> \
+#       [<first> <last>]
 #
 # With --check it runs run_reduced on each run instead, with the options of reduced_integrator,
 # and prints its status and the number of runs of status "ok".
 #
 # <d> holds the 32 × 64 full-order runs; a missing one is run and written there. Each group is a
 # list of jobs, and <first> <last> select the jobs of that range (the variants by k); a job
-# measures one or more runs. The groups are the reduced runs of the test suite and of the scripts'
-# smoke modes:
+# measures one or more runs. Without --full the groups are the reduced runs of the test suite and
+# of the scripts' smoke modes:
 #
 #   linear       POD and PSD (test/reduction.jl, test/verification/galerkin_oracles.jl, the smoke
 #                mode of scripts/linear_baselines.jl)
@@ -25,13 +26,35 @@
 #                smoke mode, trained on the snapshots times 1 + 1e-15 randn(Xoshiro(k)) for k in
 #                <first>:<last> (k = 0 unperturbed): networks that other machines train
 #
+# With --full the groups are the reduced runs of the scripts' full modes, on 64 × 128, one job per
+# reduction, n and seed; <d> then holds the 64 × 128 runs, and a missing one stops the job:
+#
+#   runs         the full-order runs that the other groups read, one job per run: the seven of
+#                scripts/full_order.jl (jobs 1–7) and the three long runs to t = 100 of
+#                scripts/latent_dynamics.jl (jobs 8–10); a stored run of this grid, amplitude
+#                and end time is kept
+#   linear       scripts/linear_baselines.jl: jobs 1–24 the data rows, by run (linear Landau,
+#                nonlinear Landau, two-stream), method (POD, PSD) and n (4, 8, 16, 32); jobs
+#                25–32 the sweep, by method and n, each with both test amplitudes
+#   autoencoder  scripts/autoencoders.jl, 2000 training steps: jobs 1–72 the data rows, by run,
+#                network (untied, weight-tied), n and seed (42, 43, 44); jobs 73–96 the sweep, by
+#                network, n and seed, each with both test amplitudes
+#   latent       the Galerkin rows of scripts/latent_dynamics.jl, each long run to t = 100 with
+#                the 101 snapshots of t ≤ 50: jobs 1–12 PSD and PSD without the x-average, by run
+#                (two_stream_long, two_stream_beams_long, nonlinear_landau_long) and n; jobs
+#                13–48 the weight-tied network after 2000 steps, by run, n and seed
+#
+# The variants have no full mode; the full mode of their row is the autoencoder job 52.
+#
 # It prints one line per run: its kind, its label, the codes of its steps, its floor, the largest
-# iteration count and the largest |q|, and at the end the largest floor of each kind.
+# iteration count and the largest |q|, and at the end the largest floor of each kind. With --full
+# a training that fails is a line with its status and no run.
 
 using VlasovReductionBenchmark
 using VlasovReductionBenchmark: GridCoordinates, LinearReduction, ParityCoordinates,
                                 TIMESTEP, VlasovCase, read_run, reduced_integrator, run_file
 using GeometricBase: integrate!, reset!
+using HDF5: attrs, h5open
 using LinearAlgebra: norm, qr
 using Printf: @printf
 using Random: Xoshiro
@@ -48,6 +71,26 @@ function smoke_run(runs_dir, case)
     return read_run(path)
 end
 
+# Whether `runs_dir` holds the run of `case` on 64 × 128, with its amplitude and end time.
+function stored_full(runs_dir, case)
+    path = joinpath(runs_dir, run_file(case))
+    return isfile(path) && h5open(path) do file
+        a = attrs(file)
+        (a["nx"], a["nv"], a["alpha"], a["tend"]) ==
+        (V.FULL_MODE.grid..., case.α, case.tend)
+    end
+end
+
+# The snapshots of the run of `case` on 64 × 128 from `runs_dir`, read as channel_datasets reads
+# them. A missing run stops the job, so that jobs that run at once never write the same file.
+function full_snapshots(runs_dir, case)
+    path = joinpath(runs_dir, run_file(case))
+    stored_full(runs_dir, case) ||
+        error("$path is not the 64 × 128 run of $(case.name) to t = $(case.tend): " *
+              "run the group runs with --full first")
+    return h5open(file -> read(file, "snapshots"), path)
+end
+
 # Whether a run is the check of run_reduced, with the options of reduced_integrator, in place of
 # the measurement of its floor.
 const CHECK = Ref(false)
@@ -56,7 +99,7 @@ const CHECK = Ref(false)
 # code, unless its state is not finite. Under `CHECK` the status of `run_reduced` instead.
 function floor_run(kind, label, r, case, f_init)
     if CHECK[]
-        status = run_reduced(r, case, NX, NV, f_init).status
+        status = run_reduced(r, case, size(f_init)..., f_init).status
         @printf("%s | %s | run_reduced: %s\n", kind, label, status)
         flush(stdout)
         return (kind = kind, floor = NaN, ok = status == "ok")
@@ -252,17 +295,141 @@ variant_jobs(runs_dir) = [k => () -> variant_floor(runs_dir, k) for k in 0:40]
 const GROUPS = Dict("linear" => linear_jobs, "autoencoder" => autoencoder_jobs,
     "latent" => latent_jobs, "variants" => variant_jobs)
 
+# The runs of the data rows of scripts/linear_baselines.jl and scripts/autoencoders.jl, in the
+# order of DATA_RUNS.
+data_cases() = (linear_landau(), nonlinear_landau(), two_stream())
+
+# The full-order runs of the full modes, one job each; a stored 64 × 128 run is kept, so that a
+# job that ran out of time can run again.
+function full_runs_jobs(runs_dir)
+    sweep = [linear_landau(α) for α in (V.TRAIN_AMPLITUDES..., V.TEST_AMPLITUDES...)]
+    cases = [unique(run_file, [data_cases()...; sweep]);
+             long_run_cases(latent_comparison_mode(false).long_tend)...]
+    jobs = map(cases) do case
+        () -> begin
+            stored = stored_full(runs_dir, case)
+            stored || run_case(case, V.FULL_MODE.grid...; runs_dir)
+            println("runs | $(run_file(case)) | ", stored ? "kept" : "written")
+            flush(stdout)
+            []
+        end
+    end
+    return collect(enumerate(jobs))
+end
+
+function full_linear_jobs(runs_dir)
+    ns = V.BASELINE_SIZES.full
+    jobs = Function[]
+    for case in data_cases(), (name, build) in V.LINEAR_METHODS, n in ns
+        push!(jobs,
+            () -> begin
+                S = full_snapshots(runs_dir, case)
+                [floor_run("linear", "$name $(run_file(case)) n = $n",
+                    build(S, f0_of(S), n), case, S[:, :, 1])]
+            end)
+    end
+    for (name, build) in V.LINEAR_METHODS, n in ns
+
+        push!(jobs,
+            () -> begin
+                S, f0, tests = full_sweep(runs_dir)
+                r = build(S, f0, n)
+                [floor_run("linear", "$name sweep α = $(case.α) n = $n", r, case, f_init)
+                 for (case, f_init) in tests]
+            end)
+    end
+    return collect(enumerate(jobs))
+end
+
+# The snapshots of the training runs of the sweep on 64 × 128 together, their background, and
+# each test case with its initial state.
+function full_sweep(runs_dir)
+    train = [full_snapshots(runs_dir, linear_landau(α)) for α in V.TRAIN_AMPLITUDES]
+    tests = [(linear_landau(α), full_snapshots(runs_dir, linear_landau(α))[:, :, 1])
+             for α in V.TEST_AMPLITUDES]
+    return cat(train...; dims = 3), background(train[1][:, :, 1]), tests
+end
+
+# The floors of the network `build` trained on `S` around `f0` at `n` with `seed` and `steps`,
+# on each (suffix, case, f_init) of `runs`; none where the training fails.
+function trained_floors(label, build, S, f0, n, seed, steps, runs)
+    trained = build(S, f0, n; seed, steps)
+    if trained.training.status != "ok"
+        println("autoencoder | $label | training: $(trained.training.status)")
+        flush(stdout)
+        return []
+    end
+    return [floor_run("autoencoder", "$label$suffix", trained.reduction, case, f_init)
+            for (suffix, case, f_init) in runs]
+end
+
+function full_autoencoder_jobs(runs_dir)
+    mode = V.autoencoder_mode(false)
+    jobs = Function[]
+    for case in data_cases(), (name, build) in V.NETWORKS, n in mode.ns, seed in mode.seeds
+        push!(jobs,
+            () -> begin
+                S = full_snapshots(runs_dir, case)
+                trained_floors("$name $(run_file(case)) n = $n seed $seed", build, S,
+                    f0_of(S), n, seed, mode.steps, [("", case, S[:, :, 1])])
+            end)
+    end
+    for (name, build) in V.NETWORKS, n in mode.ns, seed in mode.seeds
+        push!(jobs,
+            () -> begin
+                S, f0, tests = full_sweep(runs_dir)
+                runs = [(" α = $(case.α)", case, f_init) for (case, f_init) in tests]
+                trained_floors(
+                    "$name sweep n = $n seed $seed", build, S, f0, n, seed, mode.steps, runs)
+            end)
+    end
+    return collect(enumerate(jobs))
+end
+
+function full_latent_jobs(runs_dir)
+    mode = latent_comparison_mode(false)
+    cases = long_run_cases(mode.long_tend)
+    jobs = Function[]
+    linear = (("psd", psd_reduction), ("psd_nonzero", psd_nonzero_reduction))
+    for case in cases, n in mode.ns
+
+        push!(jobs,
+            () -> begin
+                S = full_snapshots(runs_dir, case)
+                train, f0 = S[:, :, 1:(mode.m_train)], f0_of(S)
+                [floor_run("linear", "latent $name $(case.name) n = $n",
+                     build(train, f0, n), case, S[:, :, 1])
+                 for (name, build) in linear]
+            end)
+    end
+    for case in cases, n in mode.ns, seed in mode.seeds
+        push!(jobs,
+            () -> begin
+                S = full_snapshots(runs_dir, case)
+                trained_floors("latent weight-tied $(case.name) n = $n seed $seed",
+                    train_weight_tied, S[:, :, 1:(mode.m_train)], f0_of(S), n, seed,
+                    mode.autoencoder_steps, [("", case, S[:, :, 1])])
+            end)
+    end
+    return collect(enumerate(jobs))
+end
+
+const FULL_GROUPS = Dict("runs" => full_runs_jobs, "linear" => full_linear_jobs,
+    "autoencoder" => full_autoencoder_jobs, "latent" => full_latent_jobs)
+
 const USAGE = "usage: julia --project scripts/residual_floor.jl --runs-dir <d> [--check] " *
-              "(linear | autoencoder | latent | variants) [<first> <last>]"
+              "[--full] (linear | autoencoder | latent | variants | runs) [<first> <last>], " *
+              "variants without --full, runs with --full"
 
 function main(args)
     length(args) ≥ 2 && args[1] == "--runs-dir" || throw(ArgumentError(USAGE))
     runs_dir, rest = args[2], args[3:end]
-    CHECK[] = !isempty(rest) && rest[1] == "--check"
-    CHECK[] && (rest = rest[2:end])
-    length(rest) in (1, 3) && haskey(GROUPS, rest[1]) || throw(ArgumentError(USAGE))
+    CHECK[] = "--check" in rest
+    groups = "--full" in rest ? FULL_GROUPS : GROUPS
+    rest = filter(∉(("--check", "--full")), rest)
+    length(rest) in (1, 3) && haskey(groups, rest[1]) || throw(ArgumentError(USAGE))
     mkpath(runs_dir)
-    jobs = GROUPS[rest[1]](runs_dir)
+    jobs = groups[rest[1]](runs_dir)
     if length(rest) == 3
         first, last = parse(Int, rest[2]), parse(Int, rest[3])
         jobs = filter(j -> first ≤ j[1] ≤ last, jobs)
