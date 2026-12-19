@@ -42,9 +42,10 @@ using GeometricMachineLearning: GeometricMachineLearning, Batch, BilinearStiefel
                                 train!
 using GeometricOptimizers: Adam, CompositeMethod, FactoredStiefelAdam, TrainingOptimizer,
                            optimization_step!, solve!
-using GeometricSolvers: Newton, NonlinearProblem, SUCCESS, solve
+using GeometricSolvers: Newton, NonlinearProblem, STALLED, SUCCESS, solve
 using HDF5: attrs, h5open
 using LinearAlgebra: Diagonal, I, cond, dot, mul!, norm, opnorm, qr, svd, svdvals
+using ParticleMethods: ParticleTrajectory
 using PoissonSolvers: FFTWBasis, Potential
 using PoissonSolvers: PeriodicBasisSpline
 using Printf: @printf, @sprintf

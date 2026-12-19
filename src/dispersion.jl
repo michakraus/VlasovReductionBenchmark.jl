@@ -73,9 +73,11 @@ end
 
 The complex root of the analytic function `ε` by GeometricSolvers' `Newton` from `ω₀`, on the
 complex number itself, with the derivative by a central difference. The solve has the step
-tolerance ``\\mathrm{tol} \\max(1, |ω|)``, no residual tolerance and at most `maxiter` steps. A
-solve that ends with a status other than `SUCCESS` throws an error: one that runs out of steps,
-and one whose steps fall below the tolerance without contracting, as at a multiple root.
+tolerance ``\\mathrm{tol} \\max(1, |ω|)``, no residual tolerance and at most `maxiter` steps. It
+returns the root on `SUCCESS`, and on `STALLED` where the last step is within the step
+tolerance: GeometricSolvers ends a solve `STALLED` where the step test holds before its rate
+test, as at a multiple root, where the iteration converges only linearly. Every other status
+throws an error, such as a solve that runs out of steps.
 """
 function dispersion_root(ε, ω₀; tol = 1e-13, maxiter = 50)
     residual(ω, _) = ε(ω)
@@ -85,7 +87,9 @@ function dispersion_root(ε, ω₀; tol = 1e-13, maxiter = 50)
     end
     ω, status = solve(NonlinearProblem(residual, derivative), complex(float(ω₀)), Newton();
         f_abstol = 0, f_reltol = 0, x_abstol = tol, x_reltol = tol, max_iterations = maxiter)
-    status.code == SUCCESS ||
+    converged = status.code == SUCCESS ||
+                status.code == STALLED && status.stepnorm ≤ tol * max(1, abs(ω))
+    converged ||
         error("Newton's iteration did not converge in $maxiter steps from ω = $(complex(ω₀))")
     return ω
 end

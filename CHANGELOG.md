@@ -256,9 +256,13 @@ so `[Unreleased]` has no target version.
   SimpleSolvers. The floors are Julia 1.13, GeometricIntegratorsBase 0.8, GeometricIntegrators
   0.21, VlasovMethods 0.6 and GeometricSolvers 0.1.8, with the floors that VlasovMethods 0.6.0
   and GeometricSolvers 0.1.8 need: GeometricBase 0.15.7, GeometricEquations 0.21.9,
-  ReducedComplexityModeling 0.6.1, PoissonSolvers 0.12, SpecialFunctions 2.2 and ForwardDiff
-  1.4; Zygote 0.7.7 is the first 0.7 that loads on Julia 1.13. Every direct dependency resolves
-  at its floor together.
+  ReducedComplexityModeling 0.6.1, PoissonSolvers 0.12, SpecialFunctions 2.2, ParticleMethods
+  0.3 and ForwardDiff 1.4; Zygote 0.7.7 is the first 0.7 that loads on Julia 1.13. Every direct
+  dependency resolves at its floor together.
+- `run_pic` reads the states of its run from the `ParticleTrajectory` of ParticleMethods, which
+  VlasovMethods 0.6 writes in place of the dataset `z`; ParticleMethods is a direct dependency.
+  The run returns the same arrays as before, of the same sizes and times; the states differ by
+  round-off, at most `1.4e-14` in the positions of a run of 512 particles up to `t = 1`.
 - A step of `run_reduced`, of a linear and of an autoencoder reduction, is converged exactly when
   the GeometricSolvers status that `integrate!` returns for it has the code `SUCCESS`. A step
   that ends `MAXITERS`, `STALLED`, `LINESEARCH_FAILED`, `NONFINITE`, `SINGULAR` or `NOBRACKET`
@@ -269,10 +273,10 @@ so `[Unreleased]` has no target version.
   propagates.
 - `dispersion_root` solves with GeometricSolvers' `Newton` on the complex number, with the
   central-difference derivative, the step tolerance `tol · max(1, |ω|)`, no residual tolerance
-  and at most `maxiter` steps. Its signature, its roots and its error message do not change. A
-  solve that ends with any status but `SUCCESS` throws that error, so a root where the steps
-  fall below the tolerance without contracting, such as a double root, now throws where the
-  hand-written iteration returned it.
+  and at most `maxiter` steps. Its signature, its roots and its error message do not change. It
+  returns the root on `SUCCESS`, and on `STALLED` where the last step is within the step
+  tolerance, as at a double root, where the iteration converges only linearly and the step test
+  holds before the rate test; any other status throws that error.
 
 ### Bug Fixes
 

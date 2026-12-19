@@ -230,13 +230,15 @@
 
 ### K20 · `run_pic` infers `Any` for most of its result fields.
 
-- **location:** `src/particles.jl:190`
+- **location:** `src/particles.jl` `function run_pic(`
 - **evidence:** VlasovMethods' `ParticleDistribution(1, 1, M)` does not infer a concrete type, so
   `pic_method` returns a `SplittingMethod` that is not concrete, and the stored trajectory is read
-  with an untyped `h5open(f -> read(f, "z"), file)` (`src/particles.jl:197`). 7 of the 12 fields
-  of the result of `run_pic` infer `Any` on Julia 1.13. The time loop is `run!`, behind a function
+  through ParticleMethods' `ParticleTrajectory(f)`, whose element type comes from the file
+  (`src/particles.jl` `trajectory = ParticleTrajectory(f)`). On Julia 1.13, `positions`,
+  `energy_drift` and `momentum_drift` of the result of `run_pic` infer `Any`, and `velocities`
+  and `E1` infer the abstract `Matrix` and `Vector`. The time loop is `run!`, behind a function
   barrier, so only the comprehensions over the about 801 stored steps dispatch at run time. The
-  HDF5 read takes a type assertion locally; the rest of the cause is upstream.
+  read takes a type assertion locally; the rest of the cause is upstream.
 - **kind:** upstream
 - **found:** 2026-11-01
 

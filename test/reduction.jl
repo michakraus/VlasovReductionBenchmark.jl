@@ -230,12 +230,14 @@ end
     @test stop.failed_step == 3
     @test length(stop.states) == 3
 
-    # a state scaled by 1e6 after step 1 is finite, and the Newton solve of step 2 gives up on it
-    # (measured): the run stops on the solve, not on the state
-    stop = run_reduced(
-        r, case, 32, 64, S[:, :, 1]; perturb = (s, z) -> s == 1 && (z .*= 1e6))
-    @test stop.status == "failed at step 2"
-    @test all(isfinite, stop.states[end])
+    # a state scaled by 1e50 after step 1 is finite, and the Newton solve of step 2 returns the
+    # status `STALLED` for both methods (measured): the run stops on the solve, not on the state
+    for build in (pod_reduction, psd_reduction)
+        stop = run_reduced(build(S, f0, 8), case, 32, 64, S[:, :, 1];
+            perturb = (s, z) -> s == 1 && (z .*= 1e50))
+        @test stop.status == "failed at step 2"
+        @test all(isfinite, stop.states[end])
+    end
 
     # a state scaled by 1e200 after step 1 makes the Newton solve of step 2 return the status
     # `NONFINITE` (measured): the run records the failed solve as its status
