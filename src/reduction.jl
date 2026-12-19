@@ -246,16 +246,39 @@ function galerkin!(ż, t, z, g::GalerkinField, f, ḟ, w)
 end
 
 """
-    reduced_integrator(r, case, z0)
+    REDUCED_F_ABSTOL
+
+The residual tolerance `f_abstol` of the Newton solve of a step of every reduced model, which
+[`reduced_integrator`](@ref) passes to `GeometricIntegrator` in place of the default of
+GeometricIntegratorsBase, `max(8, solversize(method, problem)) * eps()`: `1e-12`, with the
+other defaults of GeometricIntegratorsBase kept, `f_reltol = 0` among them. The residual of a
+reduced step stops at a round-off floor that grows with the reduced state, about 2 to 4 eps times
+``|q|``, and a solve whose floor lies above `f_abstol` ends `MAXITERS`, which ends the run.
+`scripts/residual_floor.jl` measures the floor of every reduced run of the test suite and of the
+scripts' smoke modes, and of the autoencoder row "untied, `two_stream_alpha0.05.h5`, n = 8,
+seed 42" trained on 41 snapshot sets perturbed at round-off, with `f_abstol = 0` (Julia 1.13.5,
+GeometricIntegratorsBase 0.8.4, GeometricSolvers 0.1.10). The largest floor is `7.0e-14`
+(315 eps) for the linear reductions, in the Galerkin run of `psd_nonzero_reduction` on
+`two_stream_long` of the smoke mode of `scripts/latent_dynamics.jl`, at ``|q| = 149``, and
+`2.3e-14` (103 eps) for the autoencoders, at ``|q| = 29``. The tolerance is 10 times the larger,
+rounded up.
+"""
+const REDUCED_F_ABSTOL = 1e-12
+
+"""
+    reduced_integrator(r, case, z0; options...)
 
 The `ImplicitMidpoint` integrator of the [`GalerkinField`](@ref) of `case` under `r`, from the
 reduced state `z0` over ``[0, t_\\mathrm{end}]`` with step [`TIMESTEP`](@ref), and its first
-solution step.
+solution step. Its Newton solve takes `f_abstol =` [`REDUCED_F_ABSTOL`](@ref) and the `options`,
+which go to `GeometricIntegrator` and override it.
 """
-function reduced_integrator(r::LinearReduction, case::VlasovCase, z0::AbstractVector)
+function reduced_integrator(r::LinearReduction, case::VlasovCase, z0::AbstractVector;
+        options...)
     F, params = full_order_field(case, r.nx, r.nv)
     problem = ODEProblem(galerkin_field(r, F, params), (0.0, case.tend), TIMESTEP, z0)
-    int = GeometricIntegrator(problem, ImplicitMidpoint())
+    int = GeometricIntegrator(problem, ImplicitMidpoint(); f_abstol = REDUCED_F_ABSTOL,
+        options...)
 
     return int, solutionstep(int, initialstate(problem))
 end

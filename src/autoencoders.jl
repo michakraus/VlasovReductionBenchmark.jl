@@ -353,16 +353,18 @@ function (m::ManifoldGalerkinField)(ż::AbstractVector, t, z::AbstractVector, _)
 end
 
 """
-    reduced_integrator(r::AutoencoderReduction, case, z0)
+    reduced_integrator(r::AutoencoderReduction, case, z0; options...)
 
 The `ImplicitMidpoint` integrator of the [`ManifoldGalerkinField`](@ref) of `case` under `r`,
 from `z0` over ``[0, t_\\mathrm{end}]`` with step [`TIMESTEP`](@ref), and its first solution
-step.
+step, with the solver options of the method of a `LinearReduction`.
 """
-function reduced_integrator(r::AutoencoderReduction, case::VlasovCase, z0::AbstractVector)
+function reduced_integrator(r::AutoencoderReduction, case::VlasovCase, z0::AbstractVector;
+        options...)
     F, params = full_order_field(case, r.nx, r.nv)
     problem = ODEProblem(ManifoldGalerkinField(r, F, params), (0.0, case.tend), TIMESTEP, z0)
-    int = GeometricIntegrator(problem, ImplicitMidpoint())
+    int = GeometricIntegrator(problem, ImplicitMidpoint(); f_abstol = REDUCED_F_ABSTOL,
+        options...)
 
     return int, solutionstep(int, initialstate(problem))
 end

@@ -1,7 +1,9 @@
+using GeometricIntegratorsBase: solver
 using LinearAlgebra: I, norm, opnorm, qr, svd
 using Random: Xoshiro
 using VlasovReductionBenchmark
-using VlasovReductionBenchmark: GridCoordinates, LinearReduction, ParityCoordinates
+using VlasovReductionBenchmark: GridCoordinates, LinearReduction, ParityCoordinates,
+                                REDUCED_F_ABSTOL, reduced_integrator
 using Test
 
 include("helpers/thrown.jl")
@@ -204,6 +206,26 @@ end
             @test allocations(field4, ż4, z4) == 0
             @test allocations((ż, t, z, p) -> copy(z), ż4, z4) > 0
         end
+    end
+end
+
+@testset "Solver tolerance of a reduced step" begin
+    # 10 times the largest residual floor of scripts/residual_floor.jl, rounded up
+    @test REDUCED_F_ABSTOL == 1e-12
+    case = VlasovCase("linear_landau", maxwellian, 0.01, 0.5, 1.0)
+    S = SHORT_RUN.snapshots
+    f0 = background(S[:, :, 1])
+    for build in (pod_reduction, psd_reduction)
+        r = build(S, f0, 8)
+        integrator, _ = reduced_integrator(r, case, encode(r, S[:, :, 1]))
+        options = solver(integrator).options
+        @test options.f_abstol == REDUCED_F_ABSTOL
+        # the other options keep the defaults of GeometricIntegratorsBase and GeometricSolvers
+        @test (options.f_reltol, options.min_iterations, options.max_iterations) ==
+              (0, 1, 100)
+        # an option of the caller overrides it
+        integrator, _ = reduced_integrator(r, case, encode(r, S[:, :, 1]); f_abstol = 0.0)
+        @test solver(integrator).options.f_abstol == 0
     end
 end
 
