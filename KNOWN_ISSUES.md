@@ -383,3 +383,20 @@
   `k ≤ 1e-162` and the call returns for `k ≥ 1e-152`. The benchmark uses `k = 0.5` only.
 - **kind:** found late
 - **found:** 2026-11-02
+
+### K35 · `dispersion_root` solves in the element type of a `Float32` guess, so it returns a `ComplexF32` root or throws a `MethodError`.
+
+- **location:** `src/dispersion.jl` `function dispersion_root(`
+- **evidence:** the solve starts from `complex(float(ω₀))`, so a `ComplexF32` guess sets the
+  solver's working type to `Float32`, while the central difference and a `Float64` residual give
+  `Float64` values. With GeometricSolvers v0.1.10,
+  `dispersion_root(ω -> ω^2 + 1, 0.1f0 + 0.8f0im)` returns `0.0f0 + 1.0f0im`, a `ComplexF32`, and
+  `dispersion_root(ω -> dielectric_maxwellian(ω, 0.5), ComplexF32(1.4, -0.15))` throws
+  `MethodError: no method matching GeometricSolvers.SolverStatus{Float32}(` followed by the
+  arguments `(::ReturnCode, ::Int32, ::Float64, ::Float32, ::Int32, ::Bool, ::Bool)`.
+  The hand-written iteration that the solve replaces promotes the iterate to `ComplexF64` and
+  returns the root for both calls. No caller and no test passes a `Float32` guess. The fix
+  computes in the promoted type of the guess and the residual, with the derivative's `Float64`
+  difference step counted in, so a `Float32` guess solves in `ComplexF64`, as on the base.
+- **kind:** defect
+- **found:** 2026-12-19
