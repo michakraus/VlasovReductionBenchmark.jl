@@ -272,16 +272,21 @@ so `[Unreleased]` has no target version.
   autoencoder's run still catches a `RankDeficientDecoder`, and any other exception of a step
   propagates.
 - The Newton solve of a reduced step, of a linear and of an autoencoder reduction, stops at the
-  residual norm `REDUCED_F_ABSTOL = 1e-12`, which `reduced_integrator` passes in place of the
+  residual norm `REDUCED_F_ABSTOL = 3e-11`, which `reduced_integrator` passes in place of the
   default of GeometricIntegratorsBase, `max(8, solversize) * eps()`; `f_reltol = 0` and the other
   defaults stay. The residual of a step stops at a round-off floor that grows with the reduced
-  state, about 2 to 4 eps times `|q|`, and crosses 8 eps: the autoencoder row "untied,
-  `two_stream_alpha0.05.h5`, n = 8, seed 42" of the smoke mode of `scripts/autoencoders.jl`
-  failed on three CI jobs, and with `MAXITERS` at a residual of 1.0 to 1.5 times 8 eps in 12 of
-  41 networks trained on snapshots perturbed by 1e-15. `scripts/residual_floor.jl` measures the
-  floor with `f_abstol = 0` over every reduced run of the test suite and of the scripts' smoke
-  modes and over those 41 networks: at most `7.0e-14` (315 eps) for the linear reductions and
-  `2.3e-14` (103 eps) for the autoencoders; the tolerance is 10 times the larger, rounded up.
+  state `|q|`, and crosses 8 eps: the autoencoder row "untied, `two_stream_alpha0.05.h5`, n = 8,
+  seed 42" of the smoke mode of `scripts/autoencoders.jl` failed on three CI jobs, and with
+  `MAXITERS` at a residual of 1.0 to 1.5 times 8 eps in 12 of 41 networks trained on snapshots
+  perturbed by 1e-15. `scripts/residual_floor.jl` measures the floor with `f_abstol = 0` over
+  every reduced run of the test suite and of the scripts' smoke modes and over those 41 networks:
+  at most `7.0e-14` (315 eps) for the linear reductions and `2.3e-14` (103 eps) for the
+  autoencoders. With `--full` it measures every reduced run of the scripts' full modes on
+  $64 \times 128$, at every n and seed: at most `2.266e-12` for the linear reductions (PSD
+  without the x-average on `two_stream_long`, n = 32, `|q| ≤ 185`) and `1.162e-12` for the
+  autoencoders (weight-tied, `two_stream_alpha0.05.h5`, n = 32, seed 44, `|q| ≤ 136`). The
+  tolerance is 10 times the largest floor, rounded up: `1e-12` from the smoke modes alone, and
+  `3e-11` with the full modes.
   `reduced_integrator` passes its keyword arguments to `GeometricIntegrator`, after
   `f_abstol`, which they override.
 - `dispersion_root` solves with GeometricSolvers' `Newton` on the complex number, with the
