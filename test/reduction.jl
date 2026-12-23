@@ -7,15 +7,16 @@ using VlasovReductionBenchmark: GridCoordinates, LinearReduction, ParityCoordina
 using Test
 
 include("helpers/thrown.jl")
+include("helpers/allocations.jl")
 
 # The snapshots of a short linear Landau run on the smoke grid, t ∈ [0, 5], 11 snapshots.
 const SHORT_RUN = run_case(VlasovCase("linear_landau", maxwellian, 0.01, 0.5, 5.0), 32, 64)
 
 J(n) = [zeros(n, n) I(n); -I(n) zeros(n, n)]
 
-# The bytes that one call of the vector field `g` allocates, after a first call.
+# The minimum warm bytes that one call of the vector field `g` allocates.
 function allocations(g::G, ż::A, z::A) where {G, A}
-    (g(ż, 0.0, z, nothing); @allocated g(ż, 0.0, z, nothing))
+    return min_allocated(g, ż, 0.0, z, nothing)
 end
 
 # Grid coordinates whose map from the fluctuation throws an `ArgumentError` once `broken[]` is
@@ -277,4 +278,41 @@ end
         perturb = (s, z) -> s == 1 && (broken[] = true)))
     @test e isa ArgumentError
     @test occursin(r"^the coordinates of this probe fail$", e.msg)
+end
+
+@testset "min_allocated" begin
+    mutable struct _AllocProbe{N}
+        calls::Int
+        spike_calls::NTuple{N, Int}
+    end
+    function (p::_AllocProbe)(sink; extra::Bool = false)
+        p.calls += 1
+        if p.calls in p.spike_calls || extra
+            sink[] = Vector{Float64}(undef, 16)
+        end
+        return nothing
+    end
+
+    sink = Ref(Float64[])
+    @test min_allocated(collect, 1:16) > 0
+    @test min_allocated(3, collect, 1:16) > 0
+
+    rejected = _AllocProbe(0, (1,))
+    @test_throws r"^ArgumentError: min_allocated requires n >= 1" min_allocated(
+        0, rejected, sink)
+    @test_throws r"^ArgumentError: min_allocated requires n >= 1" min_allocated(
+        -1, rejected, sink)
+    @test rejected.calls == 0
+
+    warmup = _AllocProbe(0, (1,))
+    @test min_allocated(1, warmup, sink) == 0
+    @test warmup.calls == 2
+
+    spiked = _AllocProbe(0, (1, 2, 6))
+    @test min_allocated(spiked, sink) == 0
+    @test spiked.calls == 6
+
+    kwprobe = _AllocProbe(0, ())
+    @test min_allocated(3, kwprobe, sink; extra = true) > 0
+    @test kwprobe.calls == 4
 end

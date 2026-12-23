@@ -314,3 +314,8 @@ so `[Unreleased]` has no target version.
   `Pkg.test()` still runs all three groups, and the section *Tests* of the README names the new
   group. `.github/workflows/CI.yml`, `codecov.yml` and the git hooks in `.githooks/` follow the
   Harness template, which runs one CI job per group and checks the group files.
+- **Test allocation checks take the minimum of five warm readings through `min_allocated`.**
+  `test/helpers/allocations.jl` defines `min_allocated([n = 5,] f, args...; kw...)`, and
+  `test/reduction.jl` delegates its `allocations` barrier to `min_allocated` under the existing
+  `check_bounds != 1` guard alongside unit tests for the helper. Tests only: no source file
+  changes.
