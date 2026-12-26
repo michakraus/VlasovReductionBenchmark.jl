@@ -1,12 +1,6 @@
 "The width ``σ`` of the bump in ``x`` of the advection probe."
 const ADVECTION_WIDTH = 1.0
 
-"The velocity ``v_0`` of each beam of [`two_stream_beams_profile`](@ref)."
-const BEAM_VELOCITY = 1.5
-
-"The thermal width ``v_t`` of each beam of [`two_stream_beams_profile`](@ref)."
-const BEAM_WIDTH = 0.5
-
 """
 A test snapshot whose fluctuation ``g`` has ``\\|g\\| ≤`` `FLUCTUATION_FLOOR` ``\\|f\\|`` has no
 fluctuation to relate an error to.
@@ -69,18 +63,6 @@ function method_seeds(mode, method::AbstractString)
     method == "untied" && return mode.seeds.untied
     method == "weight-tied" && return mode.seeds.weight_tied
     return (nothing,)
-end
-
-"""
-    two_stream_beams_profile(v)
-
-The two-beam profile ``\\frac12 [M(v - v_0) + M(v + v_0)]`` of unit density, with the Maxwellian
-``M(v) = e^{-v^2/(2 v_t^2)} / (\\sqrt{2π}\\, v_t)`` of the thermal width `BEAM_WIDTH` ``= v_t``
-and the beam velocity `BEAM_VELOCITY` ``= v_0``.
-"""
-function two_stream_beams_profile(v)
-    beam(u) = exp(-u^2 / (2 * BEAM_WIDTH^2)) / (sqrt(2π) * BEAM_WIDTH)
-    return (beam(v - BEAM_VELOCITY) + beam(v + BEAM_VELOCITY)) / 2
 end
 
 """

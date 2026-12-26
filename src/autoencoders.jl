@@ -4,9 +4,6 @@ const PSD_COORDINATES = 128
 "The modes `(m_x, m_v)` per parity of the `BilinearStiefelLayer` at each latent dimension."
 const PARITY_MODES = Dict(4 => (2, 2), 8 => (2, 4), 16 => (4, 4), 32 => (4, 8))
 
-"The step size of the training of both networks."
-const TRAINING_STEP_SIZE = 1e-3
-
 "The relative singular value of a decoder's Jacobian below which its rank is deficient."
 const RANK_TOLERANCE = 1e-12
 

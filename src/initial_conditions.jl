@@ -29,6 +29,24 @@ The two-stream profile ``v^2 e^{-v^2/2} / \\sqrt{2π}`` of unit density.
 """
 two_stream_profile(v) = v^2 * maxwellian(v)
 
+"The velocity ``v_0`` of each beam of [`two_stream_beams_profile`](@ref)."
+const BEAM_VELOCITY = 1.5
+
+"The thermal width ``v_t`` of each beam of [`two_stream_beams_profile`](@ref)."
+const BEAM_WIDTH = 0.5
+
+"""
+    two_stream_beams_profile(v)
+
+The two-beam profile ``\\frac12 [M(v - v_0) + M(v + v_0)]`` of unit density, with the Maxwellian
+``M(v) = e^{-v^2/(2 v_t^2)} / (\\sqrt{2π}\\, v_t)`` of the thermal width `BEAM_WIDTH` ``= v_t``
+and the beam velocity `BEAM_VELOCITY` ``= v_0``.
+"""
+function two_stream_beams_profile(v)
+    beam(u) = exp(-u^2 / (2 * BEAM_WIDTH^2)) / (sqrt(2π) * BEAM_WIDTH)
+    return (beam(v - BEAM_VELOCITY) + beam(v + BEAM_VELOCITY)) / 2
+end
+
 """
     linear_landau(α = 0.01)
 

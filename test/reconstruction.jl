@@ -2,7 +2,7 @@ using LinearAlgebra: Diagonal, norm, qr
 using QuadGK: quadgk
 using Random: Xoshiro
 using VlasovReductionBenchmark
-using VlasovReductionBenchmark: mode_count, rank_error, reconstruction_errors,
+using VlasovReductionBenchmark: mode_count, rank_error, read_run, reconstruction_errors,
                                 reconstruction_mode, reconstruction_row,
                                 snapshot_singular_values,
                                 write_reconstruction_page
@@ -65,6 +65,25 @@ end
               [two_stream_profile, two_stream_beams_profile, maxwellian]
         @test [(c.α, c.k, c.tend) for c in cases] ==
               [(0.05, 0.5, tend), (0.05, 0.5, tend), (0.5, 0.5, tend)]
+    end
+
+    mktempdir() do d
+        S = ones(4, 4, 2)
+        for case in long_run_cases(40.0)
+            run = (case = case, nx = 4, nv = 4, snapshots = S,
+                snapshot_times = [0.0, 0.5], times = [0.0, 0.05], field_energy = [0.1, 0.2],
+                E1 = [0.3, 0.4], mass_drift = [0.0, 0.0], energy_drift = [0.0, 0.0],
+                l2_drift = [0.0, 0.0], entropy_drift = [0.0, 0.0],
+                nonpositive_nodes = [0, 0])
+            path = write_run(d, run; label = "test")
+            got = read_run(path)
+            @test got.case == case
+            @test got.case.profile === case.profile
+            @test (got.nx, got.nv, got.label) == (4, 4, "test")
+            @test got.snapshots == S
+            @test got.times == run.times
+            @test got.E1 == run.E1
+        end
     end
 end
 

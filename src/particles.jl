@@ -27,9 +27,6 @@ const PIC_BASIS = (cells = 32, order = 4)
 "The seed of the generator that draws the particles."
 const PARTICLE_SEED = 42
 
-"The step size of the training of a frontend."
-const TRAINING_STEP_SIZE = 1e-3
-
 "The particle frontends of `SymmetricSymplecticAutoencoder`, in the order of the results."
 const FRONTENDS = (:sort, :slot, :pairwise)
 
@@ -400,9 +397,10 @@ function add_labelled_pod(; runs_dir::AbstractString, results_dir::AbstractStrin
 
     path = joinpath(results_dir, "particle_frontends.csv")
     kept = filter(line -> !startswith(line, "pod_labelled,"), readlines(path))
+    rows = labelled_pod_rows(Z, mode.latent_dims)
     open(path, "w") do io
         foreach(line -> println(io, line), kept)
-        for row in labelled_pod_rows(Z, mode.latent_dims)
+        for row in rows
             println(io, join(values(row), ','))
         end
     end

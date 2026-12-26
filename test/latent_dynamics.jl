@@ -224,6 +224,12 @@ end
     Z = latent_snapshots(r, S)
     case = linear_landau()
 
+    empty_snap = r"^ArgumentError: expected at least one snapshot, got 0$"
+    rollout_zero = r"^ArgumentError: a rollout needs at least one snapshot, got m = 0$"
+    rollout_neg = r"^ArgumentError: a rollout needs at least one snapshot, got m = -1$"
+    @test_throws empty_snap latent_snapshots(r, S[:, :, 1:0])
+    @test_throws rollout_zero latent_rollout(identity, Z[:, 1], 0)
+    @test_throws rollout_neg latent_rollout(identity, Z[:, 1], -1)
     @test_throws ArgumentError qp_split(zeros(3, 10))
     @test_throws ArgumentError train_latent_sympnet(zeros(3, 10), 5; epochs = 1, seed = 42)
     @test_throws ArgumentError train_latent_sympnet(OSCILLATOR, 1; epochs = 1, seed = 42)
@@ -236,6 +242,8 @@ end
     @test_throws ArgumentError latent_run(r, case, S, Replay(Z), m + 1)
 
     # the bounds themselves are accepted
+    @test size(latent_snapshots(r, S[:, :, 1:1])) == (8, 1)
+    @test latent_rollout(identity, Z[:, 1], 1) == Z[:, 1:1]
     @test length(train_latent_sympnet(OSCILLATOR, 2; epochs = 1, seed = 42).history) == 1
     @test length(train_latent_sympnet(OSCILLATOR, 40; epochs = 1, seed = 42).history) == 1
     @test latent_run(r, case, S, Replay(Z), 2).status == "ok"
