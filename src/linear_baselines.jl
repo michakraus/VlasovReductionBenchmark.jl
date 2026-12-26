@@ -17,7 +17,9 @@ const BASELINE_COLUMNS = ("method", "kind", "case", "alpha", "n", "state_size", 
 
 "The velocity profile of each case name of a run file."
 const PROFILES = Dict("linear_landau" => maxwellian, "nonlinear_landau" => maxwellian,
-    "two_stream" => two_stream_profile)
+    "two_stream" => two_stream_profile, "two_stream_long" => two_stream_profile,
+    "two_stream_beams_long" => two_stream_beams_profile,
+    "nonlinear_landau_long" => maxwellian)
 
 """
     read_run(path)

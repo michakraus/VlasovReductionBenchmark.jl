@@ -4,8 +4,11 @@
 The `n × m` matrix whose column `s` is the latent vector `encode(r, S[:, :, s])` of the
 `nx × nv × m` snapshots `S` under the reduction `r`. The PSD reductions and the weight-tied
 network write the latent vector as ``[q; p]``, `q` first, as [`qp_split`](@ref) reads it.
+It throws an `ArgumentError` when `S` holds no snapshots.
 """
 function latent_snapshots(r, S::AbstractArray{<:Any, 3})
+    size(S, 3) ≥ 1 ||
+        throw(ArgumentError("expected at least one snapshot, got $(size(S, 3))"))
     return reduce(hcat, [encode(r, S[:, :, s]) for s in axes(S, 3)])
 end
 
@@ -18,7 +21,7 @@ throws an `ArgumentError` for an odd `n`.
 function qp_split(Z::AbstractMatrix)
     n = size(Z, 1)
     iseven(n) || throw(ArgumentError("a latent vector [q; p] has an even length, got $n"))
-    return (q = Z[1:(n ÷ 2), :], p = Z[(n ÷ 2 + 1):n, :])
+    return assign_q_and_p(Z, n ÷ 2)
 end
 
 """
@@ -70,9 +73,11 @@ end
     latent_rollout(nn, z0, m)
 
 The `n × m` trajectory of the network `nn` from the latent vector `z0`: its first column is
-`z0`, and its column `s + 1` is `nn` of its column `s`.
+`z0`, and its column `s + 1` is `nn` of its column `s`. It throws an `ArgumentError` for
+`m < 1`.
 """
 function latent_rollout(nn, z0::AbstractVector, m::Integer)
+    m ≥ 1 || throw(ArgumentError("a rollout needs at least one snapshot, got m = $m"))
     Z = similar(z0, length(z0), m)
     Z[:, 1] = z0
     for s in 1:(m - 1)

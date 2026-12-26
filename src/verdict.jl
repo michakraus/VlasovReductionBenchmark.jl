@@ -498,7 +498,7 @@ function write_particles(io, data)
     println(io)
     length(counts) == 1 && println(io,
         "At the threshold $top the labelled and the sorted counts are equal: the count ",
-        "saturates at the number of snapshots (K16), so that column does not separate the ",
+        "saturates at the number of snapshots (#51), so that column does not separate the ",
         "two.\n")
 
     ok = filter(r -> r["status"] == "ok", data.frontends)
@@ -559,9 +559,9 @@ function write_findings(io, data)
         "the $(h["nx"]) × $(h["nv"]) grid ($(h["case"]), α = $(h["alpha"]), t = $(h["t"])), so ",
         "the pulled-back Hamiltonian does not generate the Vlasov dynamics; I3 took the manifold ",
         "Galerkin projection of the Arakawa field in its place. Only this norm ratio carries ",
-        "information, and it scales with h_x h_v, so it compares only on one grid (K10). The ",
+        "information, and it scales with h_x h_v, so it compares only on one grid (#46). The ",
         "file's cosine, $(format_value(h["cosine"])), is no evidence: it is a round-off zero ",
-        "both for the canonical flow and for the plain gradient (K11).")
+        "both for the canonical flow and for the plain gradient (#47).")
     stationary = stationary_rows(data)
     if !isempty(stationary)
         println(io, "- **Stationary rows.** In these rows every drift is at most ",
@@ -585,7 +585,7 @@ function write_findings(io, data)
               maximum(g -> spread(g, "loss_final"), values(groups))
     println(
         io, "- **The seeds of the weight-tied network** are near copies: its Stage I is ",
-        "deterministic, so their range is about zero (K12). The largest spread of `loss_final` ",
+        "deterministic, so their range is about zero (#48). The largest spread of `loss_final` ",
         "over the seeds of one case, amplitude and n is $(format_value(largest)) relative.")
     wide = sort([k for (k, g) in groups if spread(g, "max_l2_error_fluct") > 0.01])
     isempty(wide) || println(io, "  The range of the error is wider than 1 % in: ",

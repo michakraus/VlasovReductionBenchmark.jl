@@ -39,7 +39,7 @@ using GeometricMachineLearning: GeometricMachineLearning, Batch, BilinearStiefel
                                 LeftInverseSymplecticAutoencoder, LowRankStiefelLayer,
                                 MultiModalSymplecticAutoencoder, NeuralNetwork, PSDArch,
                                 SymmetricSymplecticAutoencoder, SymplecticAutoencoder,
-                                train!
+                                assign_q_and_p, train!
 using GeometricOptimizers: Adam, CompositeMethod, FactoredStiefelAdam, TrainingOptimizer,
                            optimization_step!, solve!
 using GeometricSolvers: Newton, NonlinearProblem, STALLED, SUCCESS, solve
@@ -63,6 +63,9 @@ using Zygote: Zygote
 
 "The velocity interval ``[v_a, v_b]`` of every grid."
 const VDOMAIN = (-6.0, 6.0)
+
+"The default step size of every network training run."
+const TRAINING_STEP_SIZE = 1e-3
 
 include("initial_conditions.jl")
 include("dispersion.jl")

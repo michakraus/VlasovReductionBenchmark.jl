@@ -394,6 +394,17 @@ end
         @test occursin(
             r"^the run in \S+ has 512 particles, not the 4096 of the mode$", e.msg)
         @test readlines(path) == readlines(expected)
+
+        # a run whose POD throws leaves the existing CSV unchanged
+        bad_velocities = copy(velocities)
+        bad_velocities[argmin(positions[:, 1]), 1] = NaN
+        h5open(joinpath(runs, "particles_nonlinear_landau.h5"), "w") do f
+            f["positions"], f["velocities"] = positions, bad_velocities
+            attrs(f)["particles"] = M
+        end
+        @test_throws r"^ArgumentError: (?:matrix contains Infs or NaNs|invalid argument #\d+ to LAPACK call)" add_labelled_pod(;
+            runs_dir = runs, results_dir = results, smoke = true)
+        @test readlines(path) == readlines(expected)
     end
 end
 

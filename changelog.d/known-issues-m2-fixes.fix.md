@@ -1,0 +1,4 @@
+- **Compute labelled POD rows before opening the CSV for writing in `add_labelled_pod` (K19).** Prevents a failed computation from truncating an existing CSV file.
+- **Remove duplicate `TRAINING_STEP_SIZE` definition across `autoencoders.jl` and `particles.jl` (K23).** Eliminates a redundant constant redefinition warning at load time.
+- **Register the three long-run cases in `PROFILES` (K24).** Ensures `read_run` succeeds on long-run outputs.
+- **Guard empty snapshot sets in `latent_snapshots` and non-positive step counts in `latent_rollout` with `ArgumentError` (K30), and delegate `qp_split` to `GeometricMachineLearning.assign_q_and_p` (K31).** Fails fast on invalid latent-dynamics inputs and removes duplicated canonical splitting code.
